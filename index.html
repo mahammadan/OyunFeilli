@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OyunFeili – Fel Öyrən!</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --cyan:   #00e5ff;
+      --red:    #ff3b3b;
+      --green:  #76ff03;
+      --bg:     #0a0a14;
+      --card:   #13132a;
+      --text:   #ffffff;
+      --shadow-cyan:  0 0 40px #00e5ff88;
+      --shadow-red:   0 0 40px #ff3b3b88;
+      --shadow-green: 0 0 40px #76ff0388;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* Stars background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 30%, #00e5ff18 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, #76ff0318 0%, transparent 40%),
+        radial-gradient(circle at 50% 10%, #ff3b3b10 0%, transparent 30%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 36px 20px 10px;
+    }
+
+    header h1 {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2.5rem, 7vw, 4.5rem);
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 18px #00e5ff88);
+    }
+
+    header p {
+      font-size: 1.1rem;
+      color: #aaa;
+      margin-top: 6px;
+    }
+
+    /* Score bar */
+    .scorebar {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 30px;
+      margin: 18px 0 0;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.3rem;
+    }
+    .scorebar .s { background: var(--card); border-radius: 50px; padding: 8px 24px; border: 2px solid #ffffff18; }
+    .scorebar .s span { color: var(--cyan); }
+    .scorebar .s.wrong span { color: var(--red); }
+
+    /* Word card */
+    .word-card {
+      position: relative;
+      z-index: 1;
+      margin: 40px 20px 30px;
+      background: var(--card);
+      border: 2px solid #ffffff14;
+      border-radius: 32px;
+      padding: 40px 60px;
+      text-align: center;
+      min-width: 320px;
+      max-width: 580px;
+      box-shadow: 0 8px 60px #00000060;
+      transition: transform 0.3s;
+    }
+
+    .word-card .label {
+      font-size: 0.95rem;
+      color: #777;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 18px;
+    }
+
+    .word-card .word {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2.8rem, 9vw, 5rem);
+      letter-spacing: 2px;
+      color: #fff;
+      text-shadow: 0 0 30px #ffffff44;
+      transition: all 0.3s;
+    }
+
+    /* Feedback overlay */
+    .feedback {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.6rem, 5vw, 2.5rem);
+      margin-top: 20px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 2px;
+      transition: all 0.3s;
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    .feedback.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .feedback.correct { color: var(--green); text-shadow: var(--shadow-green); }
+    .feedback.wrong   { color: var(--red);   text-shadow: var(--shadow-red);   }
+
+    /* Buttons area */
+    .buttons {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 10px 20px 60px;
+    }
+
+    .btn {
+      width: clamp(140px, 26vw, 210px);
+      height: clamp(140px, 26vw, 210px);
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+      color: #000;
+      font-weight: 900;
+      letter-spacing: 1px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s, box-shadow 0.2s;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.45), transparent 65%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .btn:active { transform: scale(0.93); }
+    .btn:hover  { transform: scale(1.07); }
+
+    .btn .icon { font-size: clamp(2rem, 4vw, 2.8rem); }
+    .btn .name { font-size: clamp(0.85rem, 2vw, 1.15rem); line-height: 1.2; text-align: center; }
+
+    .btn-past  {
+      background: radial-gradient(circle at 40% 35%, #3af, #00bfff);
+      box-shadow: 0 6px 40px #00e5ff66, 0 2px 12px #00000050;
+    }
+    .btn-now   {
+      background: radial-gradient(circle at 40% 35%, #ff6b6b, #ff2020);
+      box-shadow: 0 6px 40px #ff3b3b66, 0 2px 12px #00000050;
+    }
+    .btn-future {
+      background: radial-gradient(circle at 40% 35%, #aaff55, #64dd17);
+      box-shadow: 0 6px 40px #76ff0366, 0 2px 12px #00000050;
+    }
+
+    .btn-past:hover  { box-shadow: var(--shadow-cyan),  0 2px 20px #00000060; }
+    .btn-now:hover   { box-shadow: var(--shadow-red),   0 2px 20px #00000060; }
+    .btn-future:hover{ box-shadow: var(--shadow-green), 0 2px 20px #00000060; }
+
+    /* Shake animation */
+    @keyframes shake {
+      0%,100%{ transform: translateX(0); }
+      20%    { transform: translateX(-10px) rotate(-2deg); }
+      40%    { transform: translateX(10px)  rotate(2deg); }
+      60%    { transform: translateX(-8px)  rotate(-1deg); }
+      80%    { transform: translateX(8px)   rotate(1deg); }
+    }
+    .shake { animation: shake 0.45s ease; }
+
+    /* Pop animation */
+    @keyframes pop {
+      0%  { transform: scale(1); }
+      40% { transform: scale(1.15); }
+      100%{ transform: scale(1); }
+    }
+    .pop { animation: pop 0.35s ease; }
+
+    /* Next button */
+    .next-btn {
+      position: relative;
+      z-index: 1;
+      margin: -30px auto 30px;
+      display: none;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      color: #000;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.3rem;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 44px;
+      cursor: pointer;
+      box-shadow: 0 4px 30px #00e5ff44;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .next-btn:hover { transform: scale(1.06); box-shadow: 0 4px 40px #00e5ff88; }
+    .next-btn.visible { display: block; }
+
+    /* confetti particle */
+    .confetti-wrap {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 99;
+      overflow: hidden;
+    }
+    .conf {
+      position: absolute;
+      top: -20px;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* Tense info below buttons */
+    .tense-info {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 20px 30px;
+    }
+    .tense-chip {
+      border-radius: 50px;
+      padding: 7px 20px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      opacity: 0.7;
+      border: 2px solid;
+    }
+    .tense-chip.past   { color: var(--cyan);  border-color: var(--cyan); }
+    .tense-chip.now    { color: var(--red);   border-color: var(--red); }
+    .tense-chip.future { color: var(--green); border-color: var(--green); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎮 OyunFeili</h1>
+  <p>Feilləri öyrən — düzgün zamanı tap!</p>
+</header>
+
+<div class="scorebar">
+  <div class="s">✅ Düzgün: <span id="scoreCorrect">0</span></div>
+  <div class="s wrong">❌ Yanlış: <span id="scoreWrong">0</span></div>
+</div>
+
+<div class="word-card" id="wordCard">
+  <div class="label">Bu söz hansı zamandadır?</div>
+  <div class="word" id="wordDisplay">...</div>
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<button class="next-btn" id="nextBtn" onclick="nextWord()">Növbəti ➜</button>
+
+<div class="buttons">
+  <button class="btn btn-past"   onclick="checkAnswer('past')">
+    <span class="icon">⏮️</span>
+    <span class="name">Keçmiş<br>Zaman</span>
+  </button>
+  <button class="btn btn-now"    onclick="checkAnswer('now')">
+    <span class="icon">▶️</span>
+    <span class="name">İndiki<br>Zaman</span>
+  </button>
+  <button class="btn btn-future" onclick="checkAnswer('future')">
+    <span class="icon">⏭️</span>
+    <span class="name">Gələcək<br>Zaman</span>
+  </button>
+</div>
+
+<div class="tense-info">
+  <div class="tense-chip past">Keçmiş: -dı/-di/-du/-dü/-ıb/-ib</div>
+  <div class="tense-chip now">İndiki: -ır/-ir/-ur/-ür</div>
+  <div class="tense-chip future">Gələcək: -acaq/-əcək</div>
+</div>
+
+<div class="confetti-wrap" id="confettiWrap"></div>
+
+<script>
+  const words = [
+    // past
+    { word: "yazdım",     tense: "past",   hint: "Mən dünən yazdım." },
+    { word: "getdi",      tense: "past",   hint: "O, evə getdi." },
+    { word: "oxudum",     tense: "past",   hint: "Mən kitab oxudum." },
+    { word: "gəldi",      tense: "past",   hint: "O, gəldi." },
+    { word: "söylədi",    tense: "past",   hint: "O, bunu söylədi." },
+    { word: "içdi",       tense: "past",   hint: "Su içdi." },
+    { word: "oynadı",     tense: "past",   hint: "Uşaq oynadı." },
+    { word: "yatdım",     tense: "past",   hint: "Mən yatdım." },
+    { word: "gördüm",     tense: "past",   hint: "Onu gördüm." },
+    { word: "başladı",    tense: "past",   hint: "Dərs başladı." },
+    { word: "açdı",       tense: "past",   hint: "Qapını açdı." },
+    { word: "qaçdı",      tense: "past",   hint: "O, qaçdı." },
+
+    // now
+    { word: "yazır",      tense: "now",    hint: "O, indi yazır." },
+    { word: "gəlir",      tense: "now",    hint: "O, indi gəlir." },
+    { word: "oxuyur",     tense: "now",    hint: "Kitab oxuyur." },
+    { word: "gedir",      tense: "now",    hint: "O, hara gedir?" },
+    { word: "danışır",    tense: "now",    hint: "O, danışır." },
+    { word: "oynayır",    tense: "now",    hint: "Uşaq oynayır." },
+    { word: "yatır",      tense: "now",    hint: "O, yatır." },
+    { word: "baxır",      tense: "now",    hint: "Televizora baxır." },
+    { word: "içir",       tense: "now",    hint: "Su içir." },
+    { word: "qaçır",      tense: "now",    hint: "O, qaçır." },
+
+    // future
+    { word: "yazacaq",    tense: "future", hint: "O, sabah yazacaq." },
+    { word: "gələcək",    tense: "future", hint: "O, sabah gələcək." },
+    { word: "oxuyacaq",   tense: "future", hint: "Kitab oxuyacaq." },
+    { word: "gedəcək",    tense: "future", hint: "O, gedəcək." },
+    { word: "oynayacaq",  tense: "future", hint: "Uşaq oynayacaq." },
+    { word: "danışacaq",  tense: "future", hint: "O, danışacaq." },
+    { word: "yatacaq",    tense: "future", hint: "O, yatacaq." },
+    { word: "görəcək",    tense: "future", hint: "O görəcək." },
+    { word: "qaçacaq",    tense: "future", hint: "O, qaçacaq." },
+    { word: "başlayacaq", tense: "future", hint: "Dərs başlayacaq." },
+
+    // new words
+    { word: "Gələcəyəm",        tense: "future", hint: "Mən sabah gələcəyəm." },
+    { word: "Görüşdü",          tense: "past",   hint: "O, dostları ilə görüşdü." },
+    { word: "Düşünərsiniz",     tense: "now",    hint: "Siz indi düşünərsiniz." },
+    { word: "Fikirləşirəm",     tense: "now",    hint: "Mən indi fikirləşirəm." },
+    { word: "Darıxdım",         tense: "past",   hint: "Mən darıxdım." },
+    { word: "Yazdınız",         tense: "past",   hint: "Siz yazdınız." },
+    { word: "Gülüşdük",         tense: "past",   hint: "Biz gülüşdük." },
+    { word: "Danışacağıq",      tense: "future", hint: "Biz sabah danışacağıq." },
+    { word: "Getdilər",         tense: "past",   hint: "Onlar getdilər." },
+    { word: "Düşündülər",       tense: "past",   hint: "Onlar düşündülər." },
+    { word: "Soruşarsınız",     tense: "now",    hint: "Siz soruşarsınız." },
+    { word: "Tapşırdılar",      tense: "past",   hint: "Onlar tapşırdılar." },
+    { word: "Dəyişəcəyik",      tense: "future", hint: "Biz dəyişəcəyik." },
+    { word: "Cavab verir",      tense: "now",    hint: "O, indi cavab verir." },
+    { word: "Çəkəcəyəm",        tense: "future", hint: "Mən şəkil çəkəcəyəm." },
+    { word: "Yatacaq",          tense: "future", hint: "O, gecə yatacaq." },
+    { word: "Sevir",            tense: "now",    hint: "O, indi sevir." },
+    { word: "Oturur",           tense: "now",    hint: "O, indi oturur." },
+    { word: "Unutdu",           tense: "past",   hint: "O, unutdu." },
+    { word: "İtirdik",          tense: "past",   hint: "Biz itirdik." },
+    { word: "Cavab verəcəksiniz",tense: "future", hint: "Siz cavab verəcəksiniz." },
+    { word: "Ağlayacaqlar",     tense: "future", hint: "Onlar ağlayacaqlar." },
+    { word: "Bilmirdik",        tense: "past",   hint: "Biz bilmirdik." },
+    { word: "Oynadıq",          tense: "past",   hint: "Biz oynadıq." },
+  ];
+
+  let currentWord = null;
+  let answered = false;
+  let correct = 0;
+  let wrong = 0;
+  let remaining = shuffle([...words]);
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function nextWord() {
+    if (remaining.length === 0) remaining = shuffle([...words]);
+    currentWord = remaining.pop();
+    answered = false;
+
+    const wd = document.getElementById('wordDisplay');
+    const fb = document.getElementById('feedback');
+    const nb = document.getElementById('nextBtn');
+
+    wd.textContent = currentWord.word;
+    fb.textContent = '';
+    fb.className = 'feedback';
+    nb.classList.remove('visible');
+
+    // re-enable buttons
+    document.querySelectorAll('.btn').forEach(b => {
+      b.style.opacity = '1';
+      b.style.pointerEvents = 'auto';
+    });
+
+    // small entrance pop
+    wd.classList.remove('pop');
+    void wd.offsetWidth;
+    wd.classList.add('pop');
+  }
+
+  function checkAnswer(chosen) {
+    if (answered) return;
+    answered = true;
+
+    const fb = document.getElementById('feedback');
+    const nb = document.getElementById('nextBtn');
+    const card = document.getElementById('wordCard');
+
+    const isCorrect = chosen === currentWord.tense;
+
+    if (isCorrect) {
+      correct++;
+      document.getElementById('scoreCorrect').textContent = correct;
+      fb.textContent = '✅ Düzdür!';
+      fb.className = 'feedback correct show';
+      spawnConfetti();
+    } else {
+      wrong++;
+      document.getElementById('scoreWrong').textContent = wrong;
+      const tenseNames = { past: 'Keçmiş', now: 'İndiki', future: 'Gələcək' };
+      fb.textContent = `❌ Yanlışdır! Düzgünü: ${tenseNames[currentWord.tense]} Zaman`;
+      fb.className = 'feedback wrong show';
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
+    }
+
+    // disable buttons after answer
+    document.querySelectorAll('.btn').forEach(b => {
+      b.style.opacity = '0.5';
+      b.style.pointerEvents = 'none';
+    });
+
+    nb.classList.add('visible');
+  }
+
+  function spawnConfetti() {
+    const wrap = document.getElementById('confettiWrap');
+    const colors = ['#00e5ff','#76ff03','#ff3b3b','#ffeb3b','#ff80ab','#fff'];
+    for (let i = 0; i < 60; i++) {
+      const el = document.createElement('div');
+      el.className = 'conf';
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.width  = (8 + Math.random() * 10) + 'px';
+      el.style.height = (8 + Math.random() * 10) + 'px';
+      el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      el.style.animationDuration = (0.9 + Math.random() * 1.4) + 's';
+      el.style.animationDelay    = (Math.random() * 0.5) + 's';
+      wrap.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+  }
+
+  // start
+  nextWord();
+</script>
+</body>
+</html>
